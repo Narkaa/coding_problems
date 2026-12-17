@@ -1,9 +1,11 @@
-# Funding allocation - Step 1: plain 0/1 knapsack.
-# Each org is either fully funded (100%) or not funded (0%).
+# Funding allocation - Step 2: multiple-choice knapsack.
+# Each org gets exactly ONE tier: 0%, 50%, 75% or 100% of its request.
 # Goal: highest total impact without going over the budget.
 # Money is counted in $25 units so the table stays small.
+# Score = impact * tier, so 75% of impact 90 = 6750, which means 67.50 (no rounding).
 
 UNIT = 25
+TIERS = [0, 50, 75, 100]
 
 # (name, dollars asked, impact) -- made-up data
 requests = [
@@ -19,37 +21,38 @@ budget = 1200
 n = len(requests)
 B = budget // UNIT
 
-# dp[i][b] = best impact using the first i requests with at most b units spent.
+# dp[i][b] = best score using the first i requests with at most b units spent.
+# pick[i][b] = tier chosen for request i-1 in that best answer.
 dp = []
+pick = []
 for i in range(n + 1):
     dp.append([0] * (B + 1))
+    pick.append([0] * (B + 1))
 
 for i in range(1, n + 1):
     name, dollars, impact = requests[i - 1]
-    cost = dollars // UNIT
     for b in range(B + 1):
-        # Option 1: do not fund this request.
-        dp[i][b] = dp[i - 1][b]
-        # Option 2: fund it fully, if it fits.
-        if cost <= b:
-            take = dp[i - 1][b - cost] + impact
-            if take > dp[i][b]:
-                dp[i][b] = take
+        best = -1
+        for tier in TIERS:
+            cost = dollars * tier // 100 // UNIT
+            if cost <= b:
+                score = dp[i - 1][b - cost] + impact * tier
+                if score > best:
+                    best = score
+                    dp[i][b] = score
+                    pick[i][b] = tier
 
-# Traceback: if the value changed from the row above, that request was funded.
+# Traceback: read the saved tier, subtract its cost, go up one row.
 b = B
-funded = [False] * n
+chosen = [0] * n
 for i in range(n, 0, -1):
-    if dp[i][b] != dp[i - 1][b]:
-        funded[i - 1] = True
-        b = b - requests[i - 1][1] // UNIT
+    chosen[i - 1] = pick[i][b]
+    b = b - requests[i - 1][1] * pick[i][b] // 100 // UNIT
 
 spent = 0
 for i in range(n):
     name, dollars, impact = requests[i]
-    if funded[i]:
-        print(f"{name}: funded ${dollars}")
-        spent = spent + dollars
-    else:
-        print(f"{name}: not funded")
-print(f"Spent ${spent} of ${budget}, total impact {dp[n][B]}")
+    given = dollars * chosen[i] // 100
+    spent = spent + given
+    print(f"{name}: {chosen[i]}% = ${given}")
+print(f"Spent ${spent} of ${budget}, total impact {dp[n][B] / 100:.2f}")
