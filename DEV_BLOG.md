@@ -1,0 +1,9 @@
+# Dev Blog
+
+## Funding allocation
+
+I started with a plain 0/1 knapsack where each org is either fully funded or not funded, which gave a total impact of 227 but gave three orgs everything and three orgs nothing. Next I added partial funding tiers (0%, 50%, 75%, 100%), and I had to add a second table to remember which tier was picked, because the old traceback only worked with two choices. I also stored the score as impact × tier so that 75% of 90 stays 67.5 instead of rounding down. This raised the total to 227.75. Then I added a $400 travel cap, and I learned that the table needs a third dimension for travel spending, because two ways of spending the same money look the same if you only track the total. The total dropped to 225.00 because the two travel clubs could not both be funded. Finally, I added a "why" output that re-solves with each org forced to a different tier, so the committee can see the trade-off. I checked my answers against a brute force that tries every combination.
+
+## Study space routing
+
+I started with normal Dijkstra on a small example map, where the cost is walking minutes plus a penalty for outdoor minutes when it is cold, and the search stops at the first study space that has what the user needs. This worked: in warm weather it walks outside, and at -20 °C it uses the tunnels. Then I added opening hours for buildings and tunnels, and I found that one best cost per building is not enough, because a cheaper route can arrive too late and miss a closing time. I changed it so each building keeps several (cost, time) options. At first this still had a bug: an early arrival could get stuck before a tunnel opened, and the search said "no route" even though one existed. Allowing the user to wait until a door opens fixed it, because then arriving earlier is never worse. I tested the final version against a brute force that tries every path on many random small maps.
